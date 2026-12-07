@@ -349,50 +349,11 @@ async function verifyAndStart() {
     sessionStorage.removeItem(pinStorageKey);
   }
 
-  let lookupMode = false;
-  const lookupWrap = document.getElementById("shopLookupWrap");
-  const toggleBtn = document.getElementById("toggleShopLookupBtn");
-  const submitBtn = document.getElementById("pinSubmitBtn");
-  const helpText = document.getElementById("pinHelpText");
-
-  toggleBtn.onclick = () => {
-    lookupMode = !lookupMode;
-    lookupWrap.style.display = lookupMode ? "block" : "none";
-    document.getElementById("pinShopTitle").textContent = lookupMode
-      ? "Shop Owner Login"
-      : `Unlock ${config.shopName || "Shop Desk"}`;
-    helpText.textContent = lookupMode
-      ? "Enter your Shop Phone or Name + your 4-digit PIN"
-      : "Enter your 4-digit Shop PIN";
-    submitBtn.textContent = lookupMode ? "Open My Shop" : "Unlock Desk";
-    toggleBtn.textContent = lookupMode
-      ? "Back to Current Shop"
-      : "Login to Another Shop (by Phone / Name)";
-    pinErr.style.display = "none";
-  };
-
   pinOverlay.classList.add("open");
   document.getElementById("pinForm").onsubmit = async (e) => {
     e.preventDefault();
     pinErr.style.display = "none";
     const candidate = document.getElementById("pinInput").value.trim();
-
-    if (lookupMode) {
-      const q = document.getElementById("lookupQueryInput").value.trim();
-      const res = await fetch("/api/auth/lookup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: q, pin: candidate }),
-      }).then((r) => r.json());
-      if (res.ok && res.shopId) {
-        sessionStorage.setItem(`xerosmart_pin_${res.shopId}`, candidate);
-        window.location.href = res.shopId === "default" ? "/" : `/desk/${encodeURIComponent(res.shopId)}`;
-      } else {
-        pinErr.textContent = res.error || "Shop not found";
-        pinErr.style.display = "block";
-      }
-      return;
-    }
 
     const res = await fetch("/api/auth/verify", {
       method: "POST",

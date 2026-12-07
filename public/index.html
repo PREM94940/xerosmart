@@ -169,18 +169,12 @@
       <h2 style="margin:0 0 6px;font-size:19px;" id="pinShopTitle">Unlock Shop Desk</h2>
       <p style="margin:0 0 14px;font-size:13px;color:var(--muted);" id="pinHelpText">Enter your 4-digit Shop PIN</p>
       <form id="pinForm">
-        <div class="field" id="shopLookupWrap" style="display:none;">
-          <input id="lookupQueryInput" placeholder="Shop Phone or Shop Name" style="text-align:center;" />
-        </div>
         <div class="field">
           <input id="pinInput" type="password" inputmode="numeric" placeholder="Enter PIN" style="text-align:center;font-size:20px;letter-spacing:6px;" required />
         </div>
         <div id="pinError" style="color:var(--danger);font-size:13px;margin-bottom:10px;display:none;"></div>
         <button type="submit" class="btn btn-primary" style="width:100%;" id="pinSubmitBtn">Unlock Desk</button>
       </form>
-      <button type="button" class="pill-btn btn-sm" id="toggleShopLookupBtn" style="margin-top:12px;">
-        Login to Another Shop (by Phone / Name)
-      </button>
     </div>
   </div>
 
