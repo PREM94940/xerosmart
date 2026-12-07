@@ -15,6 +15,7 @@ const UPLOADS_DIR = path.join(ROOT_DIR, "uploads");
 const LEGACY_CONFIG_PATH = path.join(ROOT_DIR, "shop-config.json");
 const SHOPS_PATH = path.join(ROOT_DIR, "shops.json");
 const AUTO_WIPE_MS = 30 * 60 * 1000; // 30 minutes
+const ADMIN_PIN = String(process.env.ADMIN_PIN || "9494").trim();
 
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
@@ -213,15 +214,94 @@ function requireShopPin(req, res, shopId) {
 }
 
 app.use(express.json());
-app.use(express.static(PUBLIC_DIR));
+app.use(express.static(PUBLIC_DIR, { index: false }));
 app.use("/uploads/:shopId", (req, res, next) => {
   const shopId = sanitizeShopId(req.params.shopId);
   if (!requireShopPin(req, res, shopId)) return;
   express.static(path.join(UPLOADS_DIR, shopId))(req, res, next);
 });
 
-app.get(["/", "/desk/:shopId"], (_req, res) => {
+app.get("/", (_req, res) => {
+  res.sendFile(path.join(PUBLIC_DIR, "portal.html"));
+});
+
+app.get("/admin", (_req, res) => {
+  res.sendFile(path.join(PUBLIC_DIR, "admin.html"));
+});
+
+app.get("/desk/:shopId", (_req, res) => {
   res.sendFile(path.join(PUBLIC_DIR, "index.html"));
+});
+
+function requireAdmin(req, res) {
+  const provided = String(req.headers["x-admin-pin"] || req.query.adminPin || "").trim();
+  if (provided !== ADMIN_PIN) {
+    res.status(401).json({ error: "Invalid Founder Admin PIN" });
+    return false;
+  }
+  return true;
+}
+
+app.post("/api/admin/verify", (req, res) => {
+  const pin = String(req.body?.pin || "").trim();
+  if (pin !== ADMIN_PIN) return res.status(401).json({ error: "Incorrect Founder Admin PIN" });
+  res.json({ ok: true });
+});
+
+app.get("/api/admin/overview", (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  const shopList = Object.entries(shops)
+    .filter(([id, cfg]) => !(id === "default" && !cfg.shopPhone && cfg.shopName === DEFAULT_CONFIG.shopName && jobs.every((j) => j.shopId !== "default")))
+    .map(([id, rawCfg]) => {
+      const cfg = { ...DEFAULT_CONFIG, ...rawCfg };
+      const shopJobs = jobs.filter((j) => j.shopId === id);
+      const waitingCount = shopJobs.filter((j) => j.status !== "printed").length;
+      const printedCount = shopJobs.filter((j) => j.status === "printed").length;
+      const revenue = shopJobs.reduce((sum, j) => sum + (Number(j.estimatedPrice) || 0), 0);
+      const urls = buildShopUrls(req, id);
+      return {
+        id,
+        shopName: cfg.shopName,
+        shopPhone: cfg.shopPhone || "",
+        shopEmail: cfg.shopEmail || "",
+        bwPrice: cfg.bwPrice,
+        colorPrice: cfg.colorPrice,
+        idCardPrice: cfg.idCardPrice,
+        passportSheetPrice: cfg.passportSheetPrice,
+        waitingCount,
+        printedCount,
+        revenue,
+        deskUrl: urls.deskUrl,
+        scanUrl: urls.scanUrl,
+        createdAt: cfg.createdAt || null,
+      };
+    });
+
+  const totals = shopList.reduce(
+    (acc, s) => {
+      acc.totalShops += 1;
+      acc.totalWaiting += s.waitingCount;
+      acc.totalPrinted += s.printedCount;
+      acc.totalRevenue += s.revenue;
+      return acc;
+    },
+    { totalShops: 0, totalWaiting: 0, totalPrinted: 0, totalRevenue: 0 }
+  );
+
+  res.json({ totals, shops: shopList });
+});
+
+app.delete("/api/admin/shops/:shopId", (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  const id = sanitizeShopId(req.params.shopId);
+  if (!shops[id]) return res.status(404).json({ error: "Shop not found" });
+  delete shops[id];
+  saveShops(shops);
+  safeRemoveDir(path.join(UPLOADS_DIR, id));
+  for (let i = jobs.length - 1; i >= 0; i -= 1) {
+    if (jobs[i].shopId === id) jobs.splice(i, 1);
+  }
+  res.json({ ok: true });
 });
 
 app.get(["/scan", "/s/:shopId"], (_req, res) => {
@@ -277,6 +357,7 @@ app.post("/api/shops", (req, res) => {
     bwPrice: Number(req.body.bwPrice) || DEFAULT_CONFIG.bwPrice,
     colorPrice: Number(req.body.colorPrice) || DEFAULT_CONFIG.colorPrice,
     idCardPrice: Number(req.body.idCardPrice) || DEFAULT_CONFIG.idCardPrice,
+    createdAt: new Date().toISOString(),
   };
   saveShops(shops);
 

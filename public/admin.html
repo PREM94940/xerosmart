@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XeroSmart — Founder SaaS Dashboard</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    .admin-table-wrap {
+      overflow-x: auto;
+    }
+    .admin-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+    .admin-table th,
+    .admin-table td {
+      text-align: left;
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    .admin-table th {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .admin-actions-cell {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .shop-slug {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">XS</div>
+      <div>
+        <h1>XeroSmart SaaS Admin</h1>
+        <p class="subtitle">Founder Overview · All Onboarded Xerox Shops</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <a class="btn secondary" href="/">Shop Portal</a>
+      <button id="adminNewShopBtn" class="btn primary">+ Onboard Shop</button>
+      <button id="adminRefreshBtn" class="btn secondary">Refresh</button>
+      <button id="adminLockBtn" class="btn secondary">Lock</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="stats-row" style="grid-template-columns: repeat(4, minmax(0, 1fr));">
+      <div class="stat-card">
+        <span class="stat-label">Total Shops</span>
+        <strong class="stat-val" id="statTotalShops">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Active Queue Jobs</span>
+        <strong class="stat-val" id="statTotalWaiting">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Printed Jobs</span>
+        <strong class="stat-val" id="statTotalPrinted">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Platform Volume</span>
+        <strong class="stat-val" id="statTotalRevenue">₹0</strong>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Onboarded Shops</h2>
+        <input id="adminSearchInput" type="search" placeholder="Search shop name, phone, or ID..." style="max-width:280px;padding:8px 12px;border-radius:10px;border:1px solid var(--border);" />
+      </div>
+      <div id="shopsEmptyState" class="empty-state" style="display:none;">
+        No shops onboarded yet. Click "+ Onboard Shop" to create the first one.
+      </div>
+      <div class="admin-table-wrap" id="shopsTableWrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Shop</th>
+              <th>Contact</th>
+              <th>Rates (B&amp;W / Color / ID)</th>
+              <th>Queue / Printed</th>
+              <th>Est. Volume</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="shopsTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="adminPinOverlay" class="pin-overlay">
+    <form id="adminPinForm" class="pin-card">
+      <div class="brand-badge" style="margin:0 auto 12px;">XS</div>
+      <h2>Founder Admin Unlock</h2>
+      <p class="muted">Enter your Founder Admin PIN to view all shops and SaaS metrics.</p>
+      <input type="password" id="adminPinInput" inputmode="numeric" maxlength="20" placeholder="••••" required autofocus />
+      <p id="adminPinError" class="muted" style="color:var(--danger);min-height:18px;margin:4px 0;"></p>
+      <button type="submit" class="btn primary full">Unlock Dashboard</button>
+      <a class="btn secondary full" href="/" style="margin-top:8px;text-align:center;">Back to Shop Portal</a>
+    </form>
+  </div>
+
+  <div id="adminNewShopModal" class="pin-overlay" style="display:none;">
+    <form id="adminNewShopForm" class="pin-card" style="text-align:left;max-width:440px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h2 style="margin:0;">Onboard New Shop</h2>
+        <button type="button" id="closeAdminNewShopBtn" class="btn secondary small">✕</button>
+      </div>
+      <div class="settings-form" style="margin-top:12px;">
+        <label>
+          Shop Name
+          <input type="text" id="aShopName" required placeholder="e.g. Sai Computer Center" />
+        </label>
+        <div class="two-col">
+          <label>
+            Shop Phone
+            <input type="tel" id="aShopPhone" placeholder="9876543210" />
+          </label>
+          <label>
+            Shop Owner PIN
+            <input type="text" id="aShopPin" value="1234" maxlength="12" required />
+          </label>
+        </div>
+        <label>
+          Shop Email (optional)
+          <input type="email" id="aShopEmail" placeholder="shop@gmail.com" />
+        </label>
+        <button type="submit" class="btn primary full">Create Shop</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="adminToast" class="toast" style="display:none;"></div>
+
+  <script>
+    const PIN_KEY = "xerosmart_admin_pin";
+    let adminPin = sessionStorage.getItem(PIN_KEY) || "";
+    let allShops = [];
+
+    const adminPinOverlay = document.getElementById("adminPinOverlay");
+    const adminPinForm = document.getElementById("adminPinForm");
+    const adminPinInput = document.getElementById("adminPinInput");
+    const adminPinError = document.getElementById("adminPinError");
+    const adminSearchInput = document.getElementById("adminSearchInput");
+    const shopsTableBody = document.getElementById("shopsTableBody");
+    const shopsTableWrap = document.getElementById("shopsTableWrap");
+    const shopsEmptyState = document.getElementById("shopsEmptyState");
+    const adminToast = document.getElementById("adminToast");
+    const adminNewShopModal = document.getElementById("adminNewShopModal");
+
+    function showToast(msg) {
+      adminToast.textContent = msg;
+      adminToast.style.display = "block";
+      clearTimeout(window.__aToastTimer);
+      window.__aToastTimer = setTimeout(() => { adminToast.style.display = "none"; }, 2500);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    async function loadOverview() {
+      const res = await fetch("/api/admin/overview", {
+        headers: { "x-admin-pin": adminPin },
+      });
+      if (res.status === 401) {
+        sessionStorage.removeItem(PIN_KEY);
+        adminPin = "";
+        adminPinOverlay.style.display = "flex";
+        return;
+      }
+      const data = await res.json();
+      adminPinOverlay.style.display = "none";
+      document.getElementById("statTotalShops").textContent = data.totals.totalShops;
+      document.getElementById("statTotalWaiting").textContent = data.totals.totalWaiting;
+      document.getElementById("statTotalPrinted").textContent = data.totals.totalPrinted;
+      document.getElementById("statTotalRevenue").textContent = `₹${Math.round(data.totals.totalRevenue)}`;
+      allShops = data.shops || [];
+      renderTable();
+    }
+
+    function renderTable() {
+      const q = adminSearchInput.value.trim().toLowerCase();
+      const filtered = allShops.filter((s) =>
+        !q ||
+        s.shopName.toLowerCase().includes(q) ||
+        s.id.toLowerCase().includes(q) ||
+        (s.shopPhone || "").toLowerCase().includes(q) ||
+        (s.shopEmail || "").toLowerCase().includes(q)
+      );
+
+      if (filtered.length === 0) {
+        shopsTableWrap.style.display = "none";
+        shopsEmptyState.style.display = "block";
+        return;
+      }
+      shopsTableWrap.style.display = "block";
+      shopsEmptyState.style.display = "none";
+
+      shopsTableBody.innerHTML = filtered
+        .map((s) => `
+          <tr>
+            <td>
+              <strong>${escapeHtml(s.shopName)}</strong><br/>
+              <span class="shop-slug">/desk/${escapeHtml(s.id)}</span>
+            </td>
+            <td>
+              <div>${escapeHtml(s.shopPhone || "—")}</div>
+              <div class="shop-slug">${escapeHtml(s.shopEmail || "")}</div>
+            </td>
+            <td>₹${s.bwPrice} / ₹${s.colorPrice} / ₹${s.idCardPrice}</td>
+            <td><strong>${s.waitingCount}</strong> waiting · ${s.printedCount} printed</td>
+            <td><strong>₹${Math.round(s.revenue)}</strong></td>
+            <td>
+              <div class="admin-actions-cell">
+                <a class="btn secondary small" href="/desk/${encodeURIComponent(s.id)}" target="_blank">Desk</a>
+                <a class="btn secondary small" href="/s/${encodeURIComponent(s.id)}" target="_blank">QR</a>
+                <button class="btn danger small" data-delete-shop="${escapeHtml(s.id)}" data-shop-name="${escapeHtml(s.shopName)}">Delete</button>
+              </div>
+            </td>
+          </tr>
+        `)
+        .join("");
+    }
+
+    shopsTableBody.addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-delete-shop]");
+      if (!btn) return;
+      const id = btn.getAttribute("data-delete-shop");
+      const name = btn.getAttribute("data-shop-name");
+      if (!confirm(`Delete shop "${name}" (${id}) and all its files?`)) return;
+      const res = await fetch(`/api/admin/shops/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        headers: { "x-admin-pin": adminPin },
+      });
+      if (res.ok) {
+        showToast(`Deleted ${name}`);
+        loadOverview();
+      }
+    });
+
+    adminPinForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      adminPinError.textContent = "";
+      const pin = adminPinInput.value.trim();
+      const res = await fetch("/api/admin/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin }),
+      });
+      if (!res.ok) {
+        adminPinError.textContent = "Incorrect Founder Admin PIN.";
+        return;
+      }
+      adminPin = pin;
+      sessionStorage.setItem(PIN_KEY, pin);
+      adminPinInput.value = "";
+      loadOverview();
+    });
+
+    adminSearchInput.addEventListener("input", renderTable);
+    document.getElementById("adminRefreshBtn").addEventListener("click", loadOverview);
+    document.getElementById("adminLockBtn").addEventListener("click", () => {
+      sessionStorage.removeItem(PIN_KEY);
+      adminPin = "";
+      adminPinOverlay.style.display = "flex";
+    });
+
+    document.getElementById("adminNewShopBtn").addEventListener("click", () => {
+      adminNewShopModal.style.display = "flex";
+    });
+    document.getElementById("closeAdminNewShopBtn").addEventListener("click", () => {
+      adminNewShopModal.style.display = "none";
+    });
+
+    document.getElementById("adminNewShopForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const res = await fetch("/api/shops", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          shopName: document.getElementById("aShopName").value.trim(),
+          shopPhone: document.getElementById("aShopPhone").value.trim(),
+          ownerPin: document.getElementById("aShopPin").value.trim(),
+          shopEmail: document.getElementById("aShopEmail").value.trim(),
+        }),
+      });
+      if (res.ok) {
+        adminNewShopModal.style.display = "none";
+        e.target.reset();
+        document.getElementById("aShopPin").value = "1234";
+        showToast("Shop onboarded!");
+        loadOverview();
+      }
+    });
+
+    if (adminPin) {
+      loadOverview();
+    }
+  </script>
+</body>
+</html>
