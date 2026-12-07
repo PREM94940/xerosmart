@@ -301,6 +301,10 @@ app.use(express.static(PUBLIC_DIR, { index: false }));
 app.use("/uploads/:shopId", (req, res, next) => {
   const shopId = sanitizeShopId(req.params.shopId);
   if (!requireShopPin(req, res, shopId)) return;
+  if (req.query.download === "1") {
+    const rawName = String(req.query.name || path.basename(req.path || "file")).replace(/[^a-zA-Z0-9._ -]/g, "_");
+    res.setHeader("Content-Disposition", `attachment; filename="${rawName || "file"}"`);
+  }
   express.static(path.join(UPLOADS_DIR, shopId))(req, res, next);
 });
 

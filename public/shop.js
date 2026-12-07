@@ -116,6 +116,13 @@ function pinHeaders(extra = {}) {
   return shopPin ? { ...extra, "x-shop-pin": shopPin } : extra;
 }
 
+function downloadUrlFor(file) {
+  const base = withPinUrl(file.url);
+  if (!base) return "";
+  const sep = base.includes("?") ? "&" : "?";
+  return `${base}${sep}download=1&name=${encodeURIComponent(file.name || "file")}`;
+}
+
 function renderJobs() {
   renderStats();
   if (!jobs.length) {
@@ -132,9 +139,17 @@ function renderJobs() {
         : job.files
             .map((f) => {
               const fileUrl = withPinUrl(f.url);
+              const dlUrl = downloadUrlFor(f);
+              const safeName = escapeHtml(f.name);
               return f.mimetype.startsWith("image/")
-                ? `<img class="thumb" src="${fileUrl}" alt="${f.name}" />`
-                : `<a class="btn btn-sm" href="${fileUrl}" target="_blank">PDF: ${f.name}</a>`;
+                ? `<div style="display:inline-flex;flex-direction:column;align-items:center;gap:4px;">
+                    <a href="${fileUrl}" target="_blank" title="Open full size"><img class="thumb" src="${fileUrl}" alt="${safeName}" /></a>
+                    <a class="pill-btn btn-sm" href="${dlUrl}" download="${safeName}" style="font-size:11px;padding:2px 8px;">⬇ Save</a>
+                  </div>`
+                : `<div style="display:inline-flex;align-items:center;gap:4px;">
+                    <a class="btn btn-sm" href="${fileUrl}" target="_blank">📄 ${safeName}</a>
+                    <a class="pill-btn btn-sm" href="${dlUrl}" download="${safeName}" style="font-size:11px;padding:4px 8px;">⬇ Save</a>
+                  </div>`;
             })
             .join("");
 
@@ -162,7 +177,8 @@ function renderJobs() {
           <div class="actions">
             ${
               !job.wiped
-                ? `<button class="btn btn-primary btn-sm" onclick="printJob('${job.id}')">Print Preview / Print</button>`
+                ? `<button class="btn btn-primary btn-sm" onclick="printJob('${job.id}')">Print Preview / Print</button>
+                   <button class="btn btn-sm" onclick="downloadJobFiles('${job.id}')">⬇ Download Raw (${job.files.length})</button>`
                 : ""
             }
             ${
@@ -182,6 +198,23 @@ function renderJobs() {
 function escapeHtml(str) {
   return String(str).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
+
+window.downloadJobFiles = (id) => {
+  const job = jobs.find((j) => j.id === id);
+  if (!job || job.wiped || !job.files?.length) return;
+  job.files.forEach((f, idx) => {
+    const dlUrl = downloadUrlFor(f);
+    if (!dlUrl) return;
+    setTimeout(() => {
+      const a = document.createElement("a");
+      a.href = dlUrl;
+      a.download = f.name || `file-${idx + 1}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }, idx * 180);
+  });
+};
 
 window.printJob = (id) => {
   const job = jobs.find((j) => j.id === id);
