@@ -1,0 +1,5 @@
+node_modules/
+uploads/
+shops.json
+shop-config.json
+.DS_Store

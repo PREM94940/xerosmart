@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XeroSmart — Shop Print Desk</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="no-print">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">XS</div>
+        <div>
+          <h1 id="shopTitle">XeroSmart Print Desk</h1>
+          <p id="shopTagline">Scan QR · Auto-Crop IDs · Zero WhatsApp Clutter</p>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="newShopBtn" class="btn">New Shop +</button>
+        <a id="openCustomerLink" href="/scan" target="_blank" class="btn">Open Customer View</a>
+        <button id="printQrPosterBtn" class="btn btn-primary">Print Counter QR Standee</button>
+        <button id="soundToggleBtn" class="btn">Sound: ON</button>
+        <button id="lockDeskBtn" class="btn">Lock</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="label">Waiting in Queue</div>
+          <div class="val" id="statQueued">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Printed Today</div>
+          <div class="val" id="statPrinted">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Estimated Revenue</div>
+          <div class="val" id="statRevenue">₹0</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <section class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+            <h2 style="margin:0;font-size:17px;">Live Print Queue</h2>
+            <span class="badge" id="sseStatus">Connecting...</span>
+          </div>
+          <div id="jobsList">
+            <p style="color:var(--muted);">No print jobs yet. Ask a customer to scan the QR code!</p>
+          </div>
+        </section>
+
+        <aside style="display:flex;flex-direction:column;gap:4px;">
+          <section class="card">
+            <h2 style="margin:0 0 12px;font-size:17px;">Counter QR Code</h2>
+            <div class="qr-box">
+              <img id="qrImg" alt="Scan to print" />
+              <div style="font-weight:700;margin-top:6px;" id="qrShopName">XeroSmart Print Desk</div>
+              <div style="font-size:12px;color:#475569;word-break:break-all;" id="qrUrlText"></div>
+            </div>
+            <p style="font-size:12px;color:var(--muted);margin:10px 0 0;">
+              Connect your phone to the same Wi-Fi and scan this QR with your camera.
+            </p>
+          </section>
+
+          <section class="card">
+            <h2>Shop Rates & Privacy</h2>
+            <form id="settingsForm">
+              <div class="field">
+                <label>Shop Name</label>
+                <input name="shopName" required />
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div class="field">
+                  <label>Shop Phone Number</label>
+                  <input name="shopPhone" placeholder="+91 98765 43210" />
+                </div>
+                <div class="field">
+                  <label>Shop Gmail (for direct email)</label>
+                  <input name="shopEmail" type="email" placeholder="yourshop@gmail.com" />
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div class="field">
+                  <label>B&amp;W / page (₹)</label>
+                  <input name="bwPrice" type="number" step="0.5" min="0" />
+                </div>
+                <div class="field">
+                  <label>Color / page (₹)</label>
+                  <input name="colorPrice" type="number" step="0.5" min="0" />
+                </div>
+                <div class="field">
+                  <label>ID Card A4 (₹)</label>
+                  <input name="idCardPrice" type="number" step="1" min="0" />
+                </div>
+                <div class="field">
+                  <label>Passport Sheet (₹)</label>
+                  <input name="passportSheetPrice" type="number" step="1" min="0" />
+                </div>
+              </div>
+              <div class="field">
+                <label>UPI ID (optional for counter pay)</label>
+                <input name="upiId" placeholder="yourshop@upi" />
+              </div>
+              <div class="field">
+                <label>Change Desk PIN (4+ digits, leave blank to keep current)</label>
+                <input name="newPin" type="password" inputmode="numeric" placeholder="e.g. 1234" />
+              </div>
+              <div class="field" style="display:flex;align-items:center;gap:8px;">
+                <input name="autoDeleteAfterPrint" type="checkbox" style="width:auto;" id="autoDeleteChk" />
+                <label for="autoDeleteChk" style="margin:0;color:var(--text);">Auto-delete customer files right after printing (Privacy Mode)</label>
+              </div>
+              <div class="field" style="display:flex;align-items:center;gap:8px;">
+                <input name="enablePassportMode" type="checkbox" style="width:auto;" id="enablePassportChk" />
+                <label for="enablePassportChk" style="margin:0;color:var(--text);">Show Passport Photo tab (optional)</label>
+              </div>
+              <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">Save Settings</button>
+            </form>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <!-- Hidden Print Surface used by window.print() -->
+  <div id="printSurface" class="print-only"></div>
+
+  <!-- Create New Shop Modal -->
+  <div id="newShopModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="crop-modal" style="max-width:460px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h2 style="margin:0;font-size:17px;">Create New Shop Desk</h2>
+        <button type="button" class="pill-btn btn-sm" id="closeNewShopBtn">Cancel</button>
+      </div>
+      <form id="newShopForm">
+        <div class="field">
+          <label>Shop Name</label>
+          <input name="shopName" placeholder="e.g. Sri Sai Xerox" required />
+        </div>
+        <div class="grid-form-2">
+          <div class="field">
+            <label>Shop Phone</label>
+            <input name="shopPhone" placeholder="+91 98765 43210" />
+          </div>
+          <div class="field">
+            <label>Shop Gmail</label>
+            <input name="shopEmail" type="email" placeholder="shop@gmail.com" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Owner Desk PIN (4+ digits)</label>
+          <input name="ownerPin" inputmode="numeric" value="1234" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Create Shop &amp; Generate QR</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Shop PIN Lock Overlay -->
+  <div id="pinOverlay" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="crop-modal" style="max-width:380px;text-align:center;">
+      <div class="brand-badge" style="margin:0 auto 10px;">XS</div>
+      <h2 style="margin:0 0 6px;font-size:19px;" id="pinShopTitle">Unlock Shop Desk</h2>
+      <p style="margin:0 0 14px;font-size:13px;color:var(--muted);">Enter your 4-digit Shop PIN (default: <strong>1234</strong>)</p>
+      <form id="pinForm">
+        <div class="field">
+          <input id="pinInput" type="password" inputmode="numeric" placeholder="Enter PIN" style="text-align:center;font-size:20px;letter-spacing:6px;" required />
+        </div>
+        <div id="pinError" style="color:var(--danger);font-size:13px;margin-bottom:10px;display:none;"></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Unlock Desk</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/shop.js"></script>
+</body>
+</html>

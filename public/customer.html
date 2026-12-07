@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>XeroSmart — Print &amp; Scan</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">XS</div>
+      <div>
+        <h1 id="shopTitle">XeroSmart Print Desk</h1>
+        <p id="shopSub">Upload, preview &amp; print · Auto-deletes after print</p>
+      </div>
+    </div>
+    <a id="gmailShopBtn" class="btn btn-sm" target="_blank" style="display:none;">Send via Gmail</a>
+  </header>
+
+  <main class="customer-shell">
+    <!-- Token Confirmation Screen -->
+    <div id="tokenScreen" class="card" style="display:none;text-align:center;padding:28px 20px;max-width:520px;margin:20px auto;">
+      <div style="font-size:13px;color:var(--success);font-weight:700;letter-spacing:0.06em;">SENT TO SHOP PRINTER</div>
+      <div style="font-size:46px;font-weight:800;margin:8px 0;letter-spacing:-0.03em;" id="tokenIdText">XS-101</div>
+      <p style="color:var(--muted);margin:0 0 16px;">Show this token at the counter. Your files are wiped automatically after printing.</p>
+      <div class="price-banner" style="justify-content:center;gap:12px;">
+        <span>Total Payable:</span>
+        <strong style="font-size:22px;" id="tokenPriceText">₹0</strong>
+      </div>
+      <div id="upiPayWrap" style="margin:12px 0;display:none;">
+        <a id="upiPayLink" class="btn btn-success" style="width:100%;">Pay via UPI App</a>
+      </div>
+      <div id="tokenShareWrap" style="margin:10px 0;display:none;">
+        <button type="button" id="tokenShareBtn" class="btn" style="width:100%;">Share / Email Attached File</button>
+        <div id="tokenShareHint" style="font-size:12px;color:var(--muted);margin-top:5px;"></div>
+      </div>
+      <button id="newOrderBtn" class="btn btn-primary" style="width:100%;margin-top:8px;">Print Another File</button>
+    </div>
+
+    <div id="orderFormWrap" class="customer-workspace">
+      <!-- LEFT COLUMN: Mode, Upload, Print Options, Send -->
+      <div class="col-left">
+        <div class="segmented" id="modeTabs" role="tablist" style="grid-template-columns:repeat(2,minmax(0,1fr));">
+          <button class="tab-btn active" data-mode="id-card">ID Card</button>
+          <button class="tab-btn" data-mode="document">PDF / Images</button>
+          <button class="tab-btn" data-mode="passport" id="passportTabBtn" style="display:none;">Passport Photos</button>
+        </div>
+
+        <!-- UPLOAD: ID CARD -->
+        <section id="upload-id-card" class="compact-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+            <div class="section-step" style="margin-bottom:0;">
+              <div class="step-num">1</div>
+              <h2>Upload ID Card</h2>
+            </div>
+            <div class="edit-pills" style="margin-bottom:0;">
+              <button type="button" class="pill-btn btn-sm" id="idFrontOnlyBtn">Front Only</button>
+              <button type="button" class="pill-btn btn-sm active" id="idBothSidesBtn">Front + Back</button>
+            </div>
+          </div>
+
+          <div class="upload-grid" id="idUploadGrid">
+            <label class="upload-tile" id="frontTile">
+              <input type="file" id="idFrontInput" accept="image/*" />
+              <div class="upload-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              </div>
+              <div class="upload-title" id="frontTileTitle">Upload Front</div>
+              <div class="upload-sub" id="frontTileSub">Camera / Gallery</div>
+            </label>
+
+            <label class="upload-tile" id="backTile">
+              <input type="file" id="idBackInput" accept="image/*" />
+              <div class="upload-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              </div>
+              <div class="upload-title" id="backTileTitle">Upload Back (Optional)</div>
+              <div class="upload-sub" id="backTileSub">Camera / Gallery</div>
+            </label>
+          </div>
+        </section>
+
+        <!-- UPLOAD: DOCUMENT / PDF -->
+        <section id="upload-document" class="compact-card" style="display:none;">
+          <div class="section-step" style="margin-bottom:10px;">
+            <div class="step-num">1</div>
+            <h2>Upload PDFs or Images</h2>
+          </div>
+          <label class="upload-tile" id="docTile" style="width:100%;">
+            <input type="file" id="docInput" accept="application/pdf,image/*" multiple />
+            <div class="upload-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </div>
+            <div class="upload-title" id="docTileTitle">Tap to Choose PDF or Images</div>
+            <div class="upload-sub" id="docTileSub">One or multiple files</div>
+          </label>
+        </section>
+
+        <!-- UPLOAD: PASSPORT (Optional) -->
+        <section id="upload-passport" class="compact-card" style="display:none;">
+          <div class="section-step" style="margin-bottom:10px;">
+            <div class="step-num">1</div>
+            <h2>Upload Portrait Photo</h2>
+          </div>
+          <label class="upload-tile" id="passTile" style="width:100%;">
+            <input type="file" id="passInput" accept="image/*" />
+            <div class="upload-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            </div>
+            <div class="upload-title" id="passTileTitle">Tap to Upload Photo</div>
+            <div class="upload-sub" id="passTileSub">Camera / Gallery</div>
+          </label>
+        </section>
+
+        <!-- STEP 3: COMPACT PRINT OPTIONS & SEND -->
+        <section class="compact-card" id="optionsSection">
+          <div class="section-step" style="margin-bottom:10px;">
+            <div class="step-num">3</div>
+            <h2>Print Options &amp; Send</h2>
+          </div>
+
+          <div class="grid-form-3">
+            <div class="field" style="margin-bottom:8px;">
+              <label>Color</label>
+              <select id="colorModeSelect">
+                <option value="bw">Black &amp; White</option>
+                <option value="color">Color</option>
+              </select>
+            </div>
+            <div class="field" style="margin-bottom:8px;">
+              <label>Sides</label>
+              <select id="sidesSelect">
+                <option value="single">Single Side</option>
+                <option value="duplex">Both Sides</option>
+              </select>
+            </div>
+            <div class="field" style="margin-bottom:8px;">
+              <label>Copies</label>
+              <input type="number" id="copiesInput" min="1" max="100" value="1" />
+            </div>
+          </div>
+
+          <div class="grid-form-2">
+            <div class="field" style="margin-bottom:8px;">
+              <label>Name (optional)</label>
+              <input id="customerNameInput" placeholder="e.g. Rahul" />
+            </div>
+            <div class="field" style="margin-bottom:8px;">
+              <label>Your Email (optional)</label>
+              <input id="customerEmailInput" type="email" placeholder="you@gmail.com" />
+            </div>
+          </div>
+          <div class="field" style="margin-bottom:8px;">
+            <label>Note for Shopkeeper (optional)</label>
+            <input id="notesInput" placeholder="e.g. Pages 1-4 only" />
+          </div>
+
+          <div class="price-banner" style="margin:10px 0;">
+            <div>
+              <div style="font-size:11px;color:var(--muted);font-weight:600;">Estimated Total</div>
+              <div style="font-size:12px;color:var(--accent);font-weight:600;" id="priceBreakdown">1 Set × 1 copy</div>
+            </div>
+            <div style="font-size:24px;font-weight:800;letter-spacing:-0.02em;" id="estimatedPriceText">₹10</div>
+          </div>
+
+          <button id="submitOrderBtn" class="btn btn-primary" style="width:100%;padding:13px;font-size:15px;">
+            Send to Shop Printer
+          </button>
+
+          <div id="shopEmailBox" style="display:none;margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--surface-soft);border:1px solid var(--border);">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <span style="font-size:12px;color:var(--muted);">Shop Email: <strong id="shopEmailText" style="color:var(--text);"></strong></span>
+              <button type="button" class="pill-btn btn-sm" id="copyShopEmailBtn">Copy Email</button>
+            </div>
+            <button type="button" id="shareFileBtn" class="btn btn-sm" style="width:100%;">
+              Share / Email File (Auto-Attached)
+            </button>
+            <div id="shareHintText" style="font-size:11px;color:var(--muted);margin-top:5px;text-align:center;">
+              Copies shop email &amp; attaches your cropped file — just pick Gmail and paste in "To".
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN: LIVE PREVIEW + DOCKED EDIT BAR -->
+      <div class="col-right">
+        <section class="compact-card" id="previewSection" style="margin-bottom:0;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+            <div class="section-step" style="margin-bottom:0;">
+              <div class="step-num">2</div>
+              <h2>Live Print Preview</h2>
+            </div>
+            <div id="docPager" style="display:none;align-items:center;gap:6px;">
+              <button type="button" class="pill-btn btn-sm" id="docPrevBtn">‹</button>
+              <span style="font-size:12px;font-weight:600;color:var(--muted);" id="docPageInfo">1 / 1</span>
+              <button type="button" class="pill-btn btn-sm" id="docNextBtn">›</button>
+            </div>
+          </div>
+
+          <div class="preview-stage">
+            <canvas id="idPreviewCanvas" width="1240" height="1754"></canvas>
+            <canvas id="docPreviewCanvas" width="1240" height="1754" style="display:none;"></canvas>
+            <iframe id="docPdfFrame" class="pdf-frame" style="display:none;" title="PDF Preview"></iframe>
+            <div id="docEmptyState" style="display:none;padding:48px 16px;text-align:center;color:var(--muted);font-size:14px;">
+              Upload a PDF or image to see a live print preview here.
+            </div>
+            <canvas id="passPreviewCanvas" width="1240" height="1754" style="display:none;"></canvas>
+          </div>
+
+          <!-- DOCKED EDIT BAR: ID CARD -->
+          <div class="edit-dock" id="edit-id-card">
+            <div class="tool-strip">
+              <button type="button" class="pill-btn active" id="activeSideToggleBtn" title="Tap to switch Front / Back">Editing: Front ⇄</button>
+              <div class="tool-group">
+                <button type="button" class="icon-btn" id="rotActiveBtn" title="Rotate selected side 90°">↻ Rotate</button>
+                <button type="button" class="icon-btn" id="cropActiveBtn" title="Crop selected side">✂ Crop</button>
+              </div>
+            </div>
+
+            <div class="filter-seg">
+              <button type="button" class="pill-btn active" data-id-filter="magic">Enhance</button>
+              <button type="button" class="pill-btn" data-id-filter="bw">B&amp;W</button>
+              <button type="button" class="pill-btn" data-id-filter="original">Original</button>
+            </div>
+
+            <div class="grid-form-2">
+              <div class="field" style="margin-bottom:0;">
+                <label>Sets on One A4 Sheet</label>
+                <select id="idSetsSelect">
+                  <option value="1">1 Set on A4</option>
+                  <option value="2">2 Sets on A4</option>
+                  <option value="4">4 Sets on A4</option>
+                </select>
+              </div>
+              <div class="field" style="margin-bottom:0;">
+                <label>Brightness: <span id="idBrightVal">105%</span></label>
+                <input type="range" id="idBrightRange" min="75" max="150" value="105" />
+              </div>
+            </div>
+          </div>
+
+          <!-- DOCKED EDIT BAR: PDF / IMAGES -->
+          <div class="edit-dock" id="edit-document" style="display:none;">
+            <div class="tool-strip">
+              <div class="tool-group">
+                <span class="tool-label">Page</span>
+                <button type="button" class="icon-btn" id="rotDocBtn">↻ Rotate</button>
+                <button type="button" class="icon-btn" id="cropDocBtn">✂ Crop</button>
+              </div>
+            </div>
+            <div class="filter-seg">
+              <button type="button" class="pill-btn active" data-doc-filter="magic">Enhance</button>
+              <button type="button" class="pill-btn" data-doc-filter="bw">B&amp;W</button>
+              <button type="button" class="pill-btn" data-doc-filter="original">Original</button>
+            </div>
+          </div>
+
+          <!-- DOCKED EDIT BAR: PASSPORT -->
+          <div class="edit-dock" id="edit-passport" style="display:none;">
+            <div class="edit-pills" style="margin-bottom:0;">
+              <button type="button" class="pill-btn" id="rotPassBtn">↻ Rotate Photo</button>
+              <button type="button" class="pill-btn active" data-pass-count="12">12 Photos</button>
+              <button type="button" class="pill-btn" data-pass-count="8">8 Photos</button>
+              <button type="button" class="pill-btn" data-pass-count="24">24 Photos</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- Manual Crop Modal -->
+  <div id="cropModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="crop-modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <h2 style="margin:0;font-size:17px;" id="cropModalTitle">Adjust Crop</h2>
+        <button type="button" class="pill-btn btn-sm" id="cropCloseBtn">Cancel</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px;">Drag corners or box to remove empty background space.</div>
+      <div class="crop-stage">
+        <canvas id="cropCanvas"></canvas>
+      </div>
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="pill-btn" id="cropResetBtn">Full Image</button>
+        <button type="button" class="btn btn-primary btn-sm" id="cropApplyBtn">Apply Crop</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/customer.js"></script>
+</body>
+</html>
