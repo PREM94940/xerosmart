@@ -1,3 +1,7 @@
+databases:
+  - name: xerosmart-db
+    plan: free
+
 services:
   - type: web
     name: xerosmart
@@ -6,3 +10,8 @@ services:
     buildCommand: npm install
     startCommand: node server.js
     autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: xerosmart-db
+          property: connectionString

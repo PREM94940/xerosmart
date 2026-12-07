@@ -5,9 +5,20 @@ const { PDFDocument } = require("pdf-lib");
 const fs = require("fs");
 const path = require("path");
 const os = require("os");
+const { Pool } = require("pg");
 
 const app = express();
 const PORT = process.env.PORT || 3456;
+const DATABASE_URL = String(process.env.DATABASE_URL || "").trim();
+const dbPool = DATABASE_URL
+  ? new Pool({
+      connectionString: DATABASE_URL,
+      ssl:
+        DATABASE_URL.includes("localhost") || DATABASE_URL.includes("127.0.0.1")
+          ? false
+          : { rejectUnauthorized: false },
+    })
+  : null;
 
 const ROOT_DIR = __dirname;
 const PUBLIC_DIR = path.join(ROOT_DIR, "public");
@@ -68,6 +79,77 @@ function loadShops() {
 
 function saveShops(data) {
   fs.writeFileSync(SHOPS_PATH, JSON.stringify(data, null, 2), "utf8");
+}
+
+function dbRun(sql, params = []) {
+  if (!dbPool) return;
+  dbPool.query(sql, params).catch((err) => {
+    console.error("PostgreSQL write error:", err.message);
+  });
+}
+
+function dbUpsertShop(id, cfg) {
+  saveShops(shops);
+  dbRun(
+    "INSERT INTO shops (id, config) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET config = EXCLUDED.config",
+    [id, JSON.stringify(cfg)]
+  );
+}
+
+function dbDeleteShop(id) {
+  saveShops(shops);
+  dbRun("DELETE FROM shops WHERE id = $1", [id]);
+  dbRun("DELETE FROM jobs WHERE shop_id = $1", [id]);
+}
+
+function dbUpsertJob(job) {
+  dbRun(
+    "INSERT INTO jobs (id, shop_id, data) VALUES ($1, $2, $3) ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data",
+    [job.id, job.shopId, JSON.stringify(job)]
+  );
+}
+
+function dbDeleteJob(id) {
+  dbRun("DELETE FROM jobs WHERE id = $1", [id]);
+}
+
+async function initDatabase() {
+  if (!dbPool) return;
+  await dbPool.query(`
+    CREATE TABLE IF NOT EXISTS shops (
+      id TEXT PRIMARY KEY,
+      config JSONB NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+  await dbPool.query(`
+    CREATE TABLE IF NOT EXISTS jobs (
+      id TEXT PRIMARY KEY,
+      shop_id TEXT NOT NULL,
+      data JSONB NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+
+  const shopRows = await dbPool.query("SELECT id, config FROM shops");
+  for (const row of shopRows.rows) {
+    shops[row.id] = { ...DEFAULT_CONFIG, ...row.config };
+  }
+
+  const jobRows = await dbPool.query("SELECT data FROM jobs ORDER BY created_at DESC LIMIT 500");
+  for (const row of jobRows.rows) {
+    const job = row.data;
+    if (!job || !job.id) continue;
+    const jobDir = path.join(UPLOADS_DIR, job.shopId || "default", job.id);
+    if (!job.wiped && !fs.existsSync(jobDir)) {
+      job.wiped = true;
+      job.files = (job.files || []).map((f) => ({ ...f, url: null }));
+    }
+    jobs.push(job);
+    const m = String(job.id).match(/^XS-(\d+)$/);
+    if (m) nextTokenNum = Math.max(nextTokenNum, Number(m[1]) + 1);
+  }
+  console.log(`PostgreSQL connected: loaded ${shopRows.rows.length} shop(s), ${jobs.length} job(s).`);
 }
 
 let shops = loadShops();
@@ -162,6 +244,7 @@ setInterval(() => {
       safeRemoveDir(path.join(UPLOADS_DIR, job.shopId, job.id));
       job.wiped = true;
       job.files = job.files.map((f) => ({ ...f, url: null }));
+      dbUpsertJob(job);
       broadcast(job.shopId, "job:updated", job);
     }
   }
@@ -291,12 +374,16 @@ app.get("/api/admin/overview", (req, res) => {
   res.json({ totals, shops: shopList });
 });
 
+app.get("/api/health", (_req, res) => {
+  res.json({ ok: true, storage: dbPool ? "postgres" : "json" });
+});
+
 app.delete("/api/admin/shops/:shopId", (req, res) => {
   if (!requireAdmin(req, res)) return;
   const id = sanitizeShopId(req.params.shopId);
   if (!shops[id]) return res.status(404).json({ error: "Shop not found" });
   delete shops[id];
-  saveShops(shops);
+  dbDeleteShop(id);
   safeRemoveDir(path.join(UPLOADS_DIR, id));
   for (let i = jobs.length - 1; i >= 0; i -= 1) {
     if (jobs[i].shopId === id) jobs.splice(i, 1);
@@ -359,7 +446,7 @@ app.post("/api/shops", (req, res) => {
     idCardPrice: Number(req.body.idCardPrice) || DEFAULT_CONFIG.idCardPrice,
     createdAt: new Date().toISOString(),
   };
-  saveShops(shops);
+  dbUpsertShop(shopId, shops[shopId]);
 
   const urls = buildShopUrls(req, shopId);
   res.status(201).json({ ok: true, shopId, config: publicConfig(shops[shopId]), ...urls });
@@ -410,7 +497,7 @@ app.put("/api/config", (req, res) => {
   if (typeof req.body.newPin === "string" && req.body.newPin.trim()) {
     shops[shopId].ownerPin = req.body.newPin.trim().slice(0, 12);
   }
-  saveShops(shops);
+  dbUpsertShop(shopId, shops[shopId]);
   const safeCfg = publicConfig(shops[shopId]);
   broadcast(shopId, "config:updated", safeCfg);
   res.json({ ok: true, shopId, config: safeCfg });
@@ -506,6 +593,7 @@ app.post("/api/jobs", upload.array("files", 20), async (req, res) => {
   };
 
   jobs.unshift(job);
+  dbUpsertJob(job);
   broadcast(shopId, "job:created", job);
   res.status(201).json({ ok: true, job });
 });
@@ -525,6 +613,7 @@ app.patch("/api/jobs/:id", (req, res) => {
     job.files = job.files.map((f) => ({ ...f, url: null }));
   }
 
+  dbUpsertJob(job);
   broadcast(job.shopId, "job:updated", job);
   res.json({ ok: true, job });
 });
@@ -535,13 +624,21 @@ app.delete("/api/jobs/:id", (req, res) => {
   if (!requireShopPin(req, res, jobs[idx].shopId)) return;
   const [removed] = jobs.splice(idx, 1);
   safeRemoveDir(path.join(UPLOADS_DIR, removed.shopId, removed.id));
+  dbDeleteJob(removed.id);
   broadcast(removed.shopId, "job:deleted", { id: removed.id });
   res.json({ ok: true });
 });
 
-app.listen(PORT, "0.0.0.0", () => {
-  const lanIp = getLanIp();
-  console.log(`XeroSmart Multi-Shop running:`);
-  console.log(`  Shop Desk : http://localhost:${PORT}`);
-  console.log(`  Phone QR  : http://${lanIp}:${PORT}/scan`);
-});
+initDatabase()
+  .catch((err) => {
+    console.error("Database init warning (continuing with local JSON):", err.message);
+  })
+  .finally(() => {
+    app.listen(PORT, "0.0.0.0", () => {
+      const lanIp = getLanIp();
+      console.log(`XeroSmart Multi-Shop running:`);
+      console.log(`  Storage   : ${dbPool ? "PostgreSQL" : "Local JSON"}`);
+      console.log(`  Shop Desk : http://localhost:${PORT}`);
+      console.log(`  Phone QR  : http://${lanIp}:${PORT}/scan`);
+    });
+  });
