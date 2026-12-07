@@ -6,13 +6,20 @@
   <title>XeroSmart — Founder SaaS Dashboard</title>
   <link rel="stylesheet" href="/styles.css" />
   <style>
-    .admin-table-wrap {
-      overflow-x: auto;
+    .admin-stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
     }
+    @media (max-width: 780px) {
+      .admin-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .admin-table-wrap { overflow-x: auto; }
     .admin-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.92rem;
+      font-size: 14px;
     }
     .admin-table th,
     .admin-table td {
@@ -22,7 +29,7 @@
       vertical-align: middle;
     }
     .admin-table th {
-      font-size: 0.78rem;
+      font-size: 12px;
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: var(--muted);
@@ -35,7 +42,7 @@
     }
     .shop-slug {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.78rem;
+      font-size: 12px;
       color: var(--muted);
     }
   </style>
@@ -46,43 +53,43 @@
       <div class="brand-badge">XS</div>
       <div>
         <h1>XeroSmart SaaS Admin</h1>
-        <p class="subtitle">Founder Overview · All Onboarded Xerox Shops</p>
+        <p>Founder Overview · All Onboarded Xerox Shops</p>
       </div>
     </div>
-    <div class="top-actions">
-      <a class="btn secondary" href="/">Shop Portal</a>
-      <button id="adminNewShopBtn" class="btn primary">+ Onboard Shop</button>
-      <button id="adminRefreshBtn" class="btn secondary">Refresh</button>
-      <button id="adminLockBtn" class="btn secondary">Lock</button>
+    <div class="actions">
+      <a class="btn" href="/">Shop Portal</a>
+      <button id="adminNewShopBtn" class="btn btn-primary">+ Onboard Shop</button>
+      <button id="adminRefreshBtn" class="btn">Refresh</button>
+      <button id="adminLockBtn" class="btn">Lock</button>
     </div>
   </header>
 
   <main class="container">
-    <section class="stats-row" style="grid-template-columns: repeat(4, minmax(0, 1fr));">
-      <div class="stat-card">
-        <span class="stat-label">Total Shops</span>
-        <strong class="stat-val" id="statTotalShops">0</strong>
+    <section class="admin-stats">
+      <div class="stat-box">
+        <div class="label">Total Shops</div>
+        <div class="val" id="statTotalShops">0</div>
       </div>
-      <div class="stat-card">
-        <span class="stat-label">Active Queue Jobs</span>
-        <strong class="stat-val" id="statTotalWaiting">0</strong>
+      <div class="stat-box">
+        <div class="label">Active Queue Jobs</div>
+        <div class="val" id="statTotalWaiting">0</div>
       </div>
-      <div class="stat-card">
-        <span class="stat-label">Printed Jobs</span>
-        <strong class="stat-val" id="statTotalPrinted">0</strong>
+      <div class="stat-box">
+        <div class="label">Printed Jobs</div>
+        <div class="val" id="statTotalPrinted">0</div>
       </div>
-      <div class="stat-card">
-        <span class="stat-label">Platform Volume</span>
-        <strong class="stat-val" id="statTotalRevenue">₹0</strong>
+      <div class="stat-box">
+        <div class="label">Platform Volume</div>
+        <div class="val" id="statTotalRevenue">₹0</div>
       </div>
     </section>
 
     <section class="card">
-      <div class="card-head">
-        <h2>Onboarded Shops</h2>
-        <input id="adminSearchInput" type="search" placeholder="Search shop name, phone, or ID..." style="max-width:280px;padding:8px 12px;border-radius:10px;border:1px solid var(--border);" />
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+        <h2 style="margin:0;font-size:17px;">Onboarded Shops</h2>
+        <input id="adminSearchInput" type="search" placeholder="Search shop name, phone, or ID..." style="max-width:280px;width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--border);font:inherit;" />
       </div>
-      <div id="shopsEmptyState" class="empty-state" style="display:none;">
+      <div id="shopsEmptyState" style="display:none;color:var(--muted);padding:12px 0;">
         No shops onboarded yet. Click "+ Onboard Shop" to create the first one.
       </div>
       <div class="admin-table-wrap" id="shopsTableWrap">
@@ -103,49 +110,47 @@
     </section>
   </main>
 
-  <div id="adminPinOverlay" class="pin-overlay">
-    <form id="adminPinForm" class="pin-card">
-      <div class="brand-badge" style="margin:0 auto 12px;">XS</div>
-      <h2>Founder Admin Unlock</h2>
-      <p class="muted">Enter your Founder Admin PIN to view all shops and SaaS metrics.</p>
-      <input type="password" id="adminPinInput" inputmode="numeric" maxlength="20" placeholder="••••" required autofocus />
-      <p id="adminPinError" class="muted" style="color:var(--danger);min-height:18px;margin:4px 0;"></p>
-      <button type="submit" class="btn primary full">Unlock Dashboard</button>
-      <a class="btn secondary full" href="/" style="margin-top:8px;text-align:center;">Back to Shop Portal</a>
+  <div id="adminPinOverlay" class="modal-backdrop open" role="dialog" aria-modal="true">
+    <form id="adminPinForm" class="crop-modal" style="max-width:400px;text-align:center;">
+      <div class="brand-badge" style="margin:0 auto 10px;">XS</div>
+      <h2 style="margin:0 0 6px;font-size:19px;">Founder Admin Unlock</h2>
+      <p style="margin:0 0 14px;font-size:13px;color:var(--muted);">Enter your Founder Admin PIN to view all shops and SaaS metrics.</p>
+      <div class="field">
+        <input type="password" id="adminPinInput" inputmode="numeric" maxlength="20" placeholder="Enter PIN" style="text-align:center;font-size:20px;letter-spacing:6px;" required autofocus />
+      </div>
+      <div id="adminPinError" style="color:var(--danger);font-size:13px;min-height:18px;margin-bottom:10px;"></div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">Unlock Dashboard</button>
+      <a class="btn" href="/" style="width:100%;margin-top:8px;display:inline-flex;justify-content:center;">Back to Shop Portal</a>
     </form>
   </div>
 
-  <div id="adminNewShopModal" class="pin-overlay" style="display:none;">
-    <form id="adminNewShopForm" class="pin-card" style="text-align:left;max-width:440px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <h2 style="margin:0;">Onboard New Shop</h2>
-        <button type="button" id="closeAdminNewShopBtn" class="btn secondary small">✕</button>
+  <div id="adminNewShopModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <form id="adminNewShopForm" class="crop-modal" style="max-width:440px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h2 style="margin:0;font-size:18px;">Onboard New Shop</h2>
+        <button type="button" id="closeAdminNewShopBtn" class="btn">✕</button>
       </div>
-      <div class="settings-form" style="margin-top:12px;">
-        <label>
-          Shop Name
-          <input type="text" id="aShopName" required placeholder="e.g. Sai Computer Center" />
-        </label>
-        <div class="two-col">
-          <label>
-            Shop Phone
-            <input type="tel" id="aShopPhone" placeholder="9876543210" />
-          </label>
-          <label>
-            Shop Owner PIN
-            <input type="text" id="aShopPin" value="1234" maxlength="12" required />
-          </label>
+      <div class="field">
+        <label>Shop Name</label>
+        <input type="text" id="aShopName" required placeholder="e.g. Sai Computer Center" />
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="field">
+          <label>Shop Phone</label>
+          <input type="tel" id="aShopPhone" placeholder="9876543210" />
         </div>
-        <label>
-          Shop Email (optional)
-          <input type="email" id="aShopEmail" placeholder="shop@gmail.com" />
-        </label>
-        <button type="submit" class="btn primary full">Create Shop</button>
+        <div class="field">
+          <label>Shop Owner PIN</label>
+          <input type="text" id="aShopPin" value="1234" maxlength="12" required />
+        </div>
       </div>
+      <div class="field">
+        <label>Shop Email (optional)</label>
+        <input type="email" id="aShopEmail" placeholder="shop@gmail.com" />
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">Create Shop</button>
     </form>
   </div>
-
-  <div id="adminToast" class="toast" style="display:none;"></div>
 
   <script>
     const PIN_KEY = "xerosmart_admin_pin";
@@ -160,15 +165,7 @@
     const shopsTableBody = document.getElementById("shopsTableBody");
     const shopsTableWrap = document.getElementById("shopsTableWrap");
     const shopsEmptyState = document.getElementById("shopsEmptyState");
-    const adminToast = document.getElementById("adminToast");
     const adminNewShopModal = document.getElementById("adminNewShopModal");
-
-    function showToast(msg) {
-      adminToast.textContent = msg;
-      adminToast.style.display = "block";
-      clearTimeout(window.__aToastTimer);
-      window.__aToastTimer = setTimeout(() => { adminToast.style.display = "none"; }, 2500);
-    }
 
     function escapeHtml(str) {
       return String(str || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -181,11 +178,11 @@
       if (res.status === 401) {
         sessionStorage.removeItem(PIN_KEY);
         adminPin = "";
-        adminPinOverlay.style.display = "flex";
+        adminPinOverlay.classList.add("open");
         return;
       }
       const data = await res.json();
-      adminPinOverlay.style.display = "none";
+      adminPinOverlay.classList.remove("open");
       document.getElementById("statTotalShops").textContent = data.totals.totalShops;
       document.getElementById("statTotalWaiting").textContent = data.totals.totalWaiting;
       document.getElementById("statTotalPrinted").textContent = data.totals.totalPrinted;
@@ -228,9 +225,9 @@
             <td><strong>₹${Math.round(s.revenue)}</strong></td>
             <td>
               <div class="admin-actions-cell">
-                <a class="btn secondary small" href="/desk/${encodeURIComponent(s.id)}" target="_blank">Desk</a>
-                <a class="btn secondary small" href="/s/${encodeURIComponent(s.id)}" target="_blank">QR</a>
-                <button class="btn danger small" data-delete-shop="${escapeHtml(s.id)}" data-shop-name="${escapeHtml(s.shopName)}">Delete</button>
+                <a class="pill-btn btn-sm" href="/desk/${encodeURIComponent(s.id)}" target="_blank">Desk</a>
+                <a class="pill-btn btn-sm" href="/s/${encodeURIComponent(s.id)}" target="_blank">QR</a>
+                <button class="pill-btn btn-sm btn-danger" data-delete-shop="${escapeHtml(s.id)}" data-shop-name="${escapeHtml(s.shopName)}">Delete</button>
               </div>
             </td>
           </tr>
@@ -249,7 +246,6 @@
         headers: { "x-admin-pin": adminPin },
       });
       if (res.ok) {
-        showToast(`Deleted ${name}`);
         loadOverview();
       }
     });
@@ -278,14 +274,14 @@
     document.getElementById("adminLockBtn").addEventListener("click", () => {
       sessionStorage.removeItem(PIN_KEY);
       adminPin = "";
-      adminPinOverlay.style.display = "flex";
+      adminPinOverlay.classList.add("open");
     });
 
     document.getElementById("adminNewShopBtn").addEventListener("click", () => {
-      adminNewShopModal.style.display = "flex";
+      adminNewShopModal.classList.add("open");
     });
     document.getElementById("closeAdminNewShopBtn").addEventListener("click", () => {
-      adminNewShopModal.style.display = "none";
+      adminNewShopModal.classList.remove("open");
     });
 
     document.getElementById("adminNewShopForm").addEventListener("submit", async (e) => {
@@ -301,10 +297,9 @@
         }),
       });
       if (res.ok) {
-        adminNewShopModal.style.display = "none";
+        adminNewShopModal.classList.remove("open");
         e.target.reset();
         document.getElementById("aShopPin").value = "1234";
-        showToast("Shop onboarded!");
         loadOverview();
       }
     });

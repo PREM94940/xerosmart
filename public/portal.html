@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/styles.css" />
   <style>
     .portal-shell {
-      max-width: 520px;
+      max-width: 480px;
       margin: 48px auto;
       padding: 0 20px;
     }
@@ -15,19 +15,19 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 28px;
+      margin-bottom: 24px;
     }
     .portal-card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 22px;
-      padding: 28px;
+      padding: 26px;
       box-shadow: 0 18px 45px rgba(15, 23, 42, 0.06);
     }
     .portal-tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      gap: 6px;
       background: #f1f5f9;
       padding: 5px;
       border-radius: 14px;
@@ -39,10 +39,11 @@
       padding: 10px 14px;
       border-radius: 10px;
       font-weight: 600;
-      font-size: 0.92rem;
+      font-size: 14px;
       color: var(--muted);
       cursor: pointer;
       transition: all 0.15s ease;
+      font-family: inherit;
     }
     .portal-tab.active {
       background: #fff;
@@ -52,7 +53,7 @@
     .portal-footer {
       text-align: center;
       margin-top: 18px;
-      font-size: 0.85rem;
+      font-size: 13px;
       color: var(--muted);
     }
   </style>
@@ -63,11 +64,11 @@
       <div class="brand">
         <div class="brand-badge">XS</div>
         <div>
-          <h1 style="font-size:1.15rem;margin:0;">XeroSmart</h1>
-          <p style="margin:2px 0 0;font-size:0.82rem;color:var(--muted);">QR Print Desk for Xerox &amp; Print Shops</p>
+          <h1 style="font-size:18px;margin:0;">XeroSmart</h1>
+          <p style="margin:2px 0 0;font-size:12px;color:var(--muted);">QR Print Desk for Xerox &amp; Print Shops</p>
         </div>
       </div>
-      <a class="btn secondary small" href="/admin">Founder Admin</a>
+      <a class="btn" href="/admin">Founder Admin</a>
     </div>
 
     <div class="portal-card">
@@ -76,44 +77,44 @@
         <button type="button" class="portal-tab" id="tabRegisterBtn">Register New Shop</button>
       </div>
 
-      <form id="portalLoginForm" class="settings-form">
-        <h2 style="margin:0 0 6px;font-size:1.25rem;">Open Your Shop Desk</h2>
-        <p class="muted" style="margin:0 0 14px;font-size:0.9rem;">Enter your registered Shop Phone or Shop Name and 4-digit PIN.</p>
-        <label>
-          Shop Phone or Shop Name
+      <form id="portalLoginForm">
+        <h2 style="margin:0 0 6px;font-size:20px;">Open Your Shop Desk</h2>
+        <p style="margin:0 0 16px;font-size:13px;color:var(--muted);">Enter your registered Shop Phone or Shop Name and 4-digit PIN.</p>
+        <div class="field">
+          <label>Shop Phone or Shop Name</label>
           <input type="text" id="loginQueryInput" required placeholder="e.g. 9494026218 or Sai Computer center" autofocus />
-        </label>
-        <label>
-          4-Digit Shop PIN
+        </div>
+        <div class="field">
+          <label>4-Digit Shop PIN</label>
           <input type="password" id="loginPinInput" inputmode="numeric" maxlength="12" required placeholder="••••" />
-        </label>
-        <p id="loginError" class="muted" style="color:var(--danger);min-height:18px;margin:4px 0;"></p>
-        <button type="submit" class="btn primary full">Open Shop Desk</button>
+        </div>
+        <div id="loginError" style="color:var(--danger);font-size:13px;min-height:18px;margin-bottom:10px;"></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Open Shop Desk</button>
       </form>
 
-      <form id="portalRegisterForm" class="settings-form" style="display:none;">
-        <h2 style="margin:0 0 6px;font-size:1.25rem;">Create Your Shop Desk</h2>
-        <p class="muted" style="margin:0 0 14px;font-size:0.9rem;">Get your own Counter QR Code &amp; live print queue in 10 seconds.</p>
-        <label>
-          Shop Name
+      <form id="portalRegisterForm" style="display:none;">
+        <h2 style="margin:0 0 6px;font-size:20px;">Create Your Shop Desk</h2>
+        <p style="margin:0 0 16px;font-size:13px;color:var(--muted);">Get your own Counter QR Code &amp; live print queue in 10 seconds.</p>
+        <div class="field">
+          <label>Shop Name</label>
           <input type="text" id="regShopName" required placeholder="e.g. Sai Computer Center" />
-        </label>
-        <div class="two-col">
-          <label>
-            Shop Phone Number
-            <input type="tel" id="regShopPhone" required placeholder="9876543210" />
-          </label>
-          <label>
-            4-Digit Shop PIN
-            <input type="password" id="regShopPin" inputmode="numeric" maxlength="12" value="1234" required />
-          </label>
         </div>
-        <label>
-          Shop Email (optional)
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="field">
+            <label>Shop Phone Number</label>
+            <input type="tel" id="regShopPhone" required placeholder="9876543210" />
+          </div>
+          <div class="field">
+            <label>4-Digit Shop PIN</label>
+            <input type="password" id="regShopPin" inputmode="numeric" maxlength="12" value="1234" required />
+          </div>
+        </div>
+        <div class="field">
+          <label>Shop Email (optional)</label>
           <input type="email" id="regShopEmail" placeholder="yourshop@gmail.com" />
-        </label>
-        <p id="regError" class="muted" style="color:var(--danger);min-height:18px;margin:4px 0;"></p>
-        <button type="submit" class="btn primary full">Create &amp; Launch Shop Desk</button>
+        </div>
+        <div id="regError" style="color:var(--danger);font-size:13px;min-height:18px;margin-bottom:10px;"></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Create &amp; Launch Shop Desk</button>
       </form>
     </div>
 
@@ -132,8 +133,8 @@
       const isLogin = tab === "login";
       tabLoginBtn.classList.toggle("active", isLogin);
       tabRegisterBtn.classList.toggle("active", !isLogin);
-      portalLoginForm.style.display = isLogin ? "grid" : "none";
-      portalRegisterForm.style.display = isLogin ? "none" : "grid";
+      portalLoginForm.style.display = isLogin ? "block" : "none";
+      portalRegisterForm.style.display = isLogin ? "none" : "block";
       loginError.textContent = "";
       regError.textContent = "";
     }
