@@ -237,6 +237,28 @@ app.get("/api/shops", (_req, res) => {
   res.json({ shops: list });
 });
 
+app.post("/api/auth/lookup", (req, res) => {
+  const query = String(req.body?.query || "").trim().toLowerCase();
+  const pin = String(req.body?.pin || "").trim();
+  if (!query || !pin) {
+    return res.status(400).json({ error: "Enter your Shop Phone / Name and PIN." });
+  }
+  const cleanDigits = query.replace(/\D+/g, "");
+  for (const [id, rawCfg] of Object.entries(shops)) {
+    const cfg = { ...DEFAULT_CONFIG, ...rawCfg };
+    const nameMatch = cfg.shopName.toLowerCase() === query || id === sanitizeShopId(query);
+    const phoneDigits = String(cfg.shopPhone || "").replace(/\D+/g, "");
+    const phoneMatch = cleanDigits.length >= 6 && phoneDigits.endsWith(cleanDigits);
+    if (nameMatch || phoneMatch) {
+      if (!cfg.ownerPin || String(cfg.ownerPin) === pin) {
+        return res.json({ ok: true, shopId: id, shopName: cfg.shopName });
+      }
+      return res.status(401).json({ error: "Incorrect Shop PIN." });
+    }
+  }
+  return res.status(404).json({ error: "No shop found with that phone number or name." });
+});
+
 app.post("/api/shops", (req, res) => {
   const rawName = String(req.body.shopName || "").trim();
   if (!rawName) return res.status(400).json({ error: "Shop name is required." });

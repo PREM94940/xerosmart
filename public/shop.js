@@ -44,8 +44,24 @@ async function loadQrAndConfig() {
   const cfgRes = await fetch(`/api/config?shopId=${encodeURIComponent(shopId)}`).then((r) => r.json());
   config = cfgRes.config;
   scanUrl = cfgRes.scanUrl;
+
+  const newShopBtn = document.getElementById("newShopBtn");
+  if (newShopBtn) newShopBtn.style.display = shopId === "default" ? "inline-flex" : "none";
+
   const custLink = document.getElementById("openCustomerLink");
   if (custLink) custLink.href = shopId === "default" ? "/scan" : `/s/${encodeURIComponent(shopId)}`;
+
+  const deskBookmarkEl = document.getElementById("deskBookmarkText");
+  if (deskBookmarkEl && cfgRes.deskUrl) {
+    deskBookmarkEl.textContent = `Desk URL: ${cfgRes.deskUrl}`;
+  }
+  const qrHelpEl = document.getElementById("qrHelpText");
+  if (qrHelpEl) {
+    qrHelpEl.textContent = scanUrl.startsWith("https://")
+      ? "Scan this QR with any phone camera (works on 4G/5G & Wi-Fi)."
+      : "Connect your phone to the same Wi-Fi and scan this QR with your camera.";
+  }
+
   applyConfigToUi();
 
   const qrRes = await fetch(`/api/qr?shopId=${encodeURIComponent(shopId)}&url=${encodeURIComponent(scanUrl)}`).then((r) => r.json());
@@ -53,6 +69,16 @@ async function loadQrAndConfig() {
   document.getElementById("qrImg").src = qrDataUrl;
   document.getElementById("qrUrlText").textContent = scanUrl;
 }
+
+document.getElementById("copyDeskLinkBtn")?.addEventListener("click", async (e) => {
+  try {
+    await navigator.clipboard.writeText(window.location.href);
+    e.target.textContent = "Copied!";
+    setTimeout(() => { e.target.textContent = "Copy Desk Link"; }, 1800);
+  } catch {
+    // ignore
+  }
+});
 
 function applyConfigToUi() {
   document.getElementById("shopTitle").textContent = config.shopName || "XeroSmart Print Desk";
@@ -323,11 +349,51 @@ async function verifyAndStart() {
     sessionStorage.removeItem(pinStorageKey);
   }
 
+  let lookupMode = false;
+  const lookupWrap = document.getElementById("shopLookupWrap");
+  const toggleBtn = document.getElementById("toggleShopLookupBtn");
+  const submitBtn = document.getElementById("pinSubmitBtn");
+  const helpText = document.getElementById("pinHelpText");
+
+  toggleBtn.onclick = () => {
+    lookupMode = !lookupMode;
+    lookupWrap.style.display = lookupMode ? "block" : "none";
+    document.getElementById("pinShopTitle").textContent = lookupMode
+      ? "Shop Owner Login"
+      : `Unlock ${config.shopName || "Shop Desk"}`;
+    helpText.textContent = lookupMode
+      ? "Enter your Shop Phone or Name + your 4-digit PIN"
+      : "Enter your 4-digit Shop PIN";
+    submitBtn.textContent = lookupMode ? "Open My Shop" : "Unlock Desk";
+    toggleBtn.textContent = lookupMode
+      ? "Back to Current Shop"
+      : "Login to Another Shop (by Phone / Name)";
+    pinErr.style.display = "none";
+  };
+
   pinOverlay.classList.add("open");
   document.getElementById("pinForm").onsubmit = async (e) => {
     e.preventDefault();
     pinErr.style.display = "none";
     const candidate = document.getElementById("pinInput").value.trim();
+
+    if (lookupMode) {
+      const q = document.getElementById("lookupQueryInput").value.trim();
+      const res = await fetch("/api/auth/lookup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: q, pin: candidate }),
+      }).then((r) => r.json());
+      if (res.ok && res.shopId) {
+        sessionStorage.setItem(`xerosmart_pin_${res.shopId}`, candidate);
+        window.location.href = res.shopId === "default" ? "/" : `/desk/${encodeURIComponent(res.shopId)}`;
+      } else {
+        pinErr.textContent = res.error || "Shop not found";
+        pinErr.style.display = "block";
+      }
+      return;
+    }
+
     const res = await fetch("/api/auth/verify", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
